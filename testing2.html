@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Simple Chess Game</title>
+  <style>
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #eee;
+    }
+    #chessboard {
+      display: grid;
+      grid-template-columns: repeat(8, 60px);
+      grid-template-rows: repeat(8, 60px);
+      border: 2px solid #333;
+    }
+    .square {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 36px;
+      cursor: grab;
+    }
+    .light { background: #f0d9b5; }
+    .dark { background: #b58863; }
+    .square.dragging {
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+<div id="chessboard"></div>
+
+<script>
+  const board = document.getElementById('chessboard');
+  const files = ['a','b','c','d','e','f','g','h'];
+
+  // Unicode pieces
+  const pieces = {
+    'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟',
+    'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙'
+  };
+
+  let boardState = [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R']
+  ];
+
+  let draggedPiece = null;
+  let fromRow = null;
+  let fromCol = null;
+
+  function drawBoard() {
+    board.innerHTML = '';
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const square = document.createElement('div');
+        square.className = `square ${(row + col) % 2 === 0 ? 'light' : 'dark'}`;
+        square.dataset.row = row;
+        square.dataset.col = col;
+
+        const piece = boardState[row][col];
+        if (piece) {
+          square.textContent = pieces[piece];
+          square.draggable = true;
+
+          square.addEventListener('dragstart', (e) => {
+            draggedPiece = piece;
+            fromRow = row;
+            fromCol = col;
+            setTimeout(() => square.classList.add('dragging'), 0);
+          });
+
+          square.addEventListener('dragend', () => {
+            draggedPiece = null;
+            fromRow = null;
+            fromCol = null;
+            square.classList.remove('dragging');
+          });
+        }
+
+        square.addEventListener('dragover', (e) => e.preventDefault());
+        square.addEventListener('drop', () => {
+          if (draggedPiece !== null) {
+            // Prevent moving onto same team (basic check)
+            const targetPiece = boardState[row][col];
+            const isWhite = draggedPiece === draggedPiece.toUpperCase();
+            const isTargetWhite = targetPiece === targetPiece?.toUpperCase();
+            if (!targetPiece || isWhite !== isTargetWhite) {
+              boardState[row][col] = draggedPiece;
+              boardState[fromRow][fromCol] = '';
+              drawBoard();
+            }
+          }
+        });
+
+        board.appendChild(square);
+      }
+    }
+  }
+
+  drawBoard();
+</script>
+
+</body>
+</html>
